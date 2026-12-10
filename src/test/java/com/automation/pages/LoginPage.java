@@ -1,0 +1,48 @@
+
+package com.automation.pages;
+
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebDriver;
+
+public class LoginPage {
+
+    private WebDriver driver;
+
+    // Locators
+    private By usernameField = By.id("username");
+    private By passwordField = By.id("password");
+    private By submitButton = By.id("submit");
+    private By errorMessage = By.id("error");
+
+    // Constructor
+    public LoginPage(WebDriver driver) {
+        this.driver = driver;
+    }
+
+    // Enter username
+    public void enterUsername(String username) {
+        driver.findElement(usernameField).sendKeys(username);
+    }
+
+    // Enter password
+    public void enterPassword(String password) {
+        driver.findElement(passwordField).sendKeys(password);
+    }
+
+    // Click login button
+    public void clickLogin() {
+        driver.findElement(submitButton).click();
+    }
+
+    // Login action
+    public void login(String username, String password) {
+        enterUsername(username);
+        enterPassword(password);
+        clickLogin();
+    }
+
+    // Get login error message
+    public String getErrorMessage() {
+        return driver.findElement(errorMessage).getText();
+    }
+}
