@@ -3,6 +3,9 @@ package com.automation.pages;
 
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
+import java.time.Duration;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
 
 public class LoginPage {
 
@@ -41,8 +44,17 @@ public class LoginPage {
         clickLogin();
     }
 
-    // Get login error message
-    public String getErrorMessage() {
-        return driver.findElement(errorMessage).getText();
-    }
+
+    // Get login error message with explicit wait
+public String getErrorMessage() {
+
+    WebDriverWait wait = new WebDriverWait(
+            driver,
+            Duration.ofSeconds(10)
+    );
+
+    return wait.until(
+            ExpectedConditions.visibilityOfElementLocated(errorMessage)
+    ).getText();
+}
 }
