@@ -11,14 +11,11 @@ import com.automation.utils.ExcelUtils;
 
 public class LoginTest extends BaseTest {
 
-    // Excel file location
     private static final String FILE_PATH =
             "test-data/Login_Logout_Test_Scenarios.xlsx";
 
-    // Excel sheet name
     private static final String SHEET_NAME = "Sheet1";
 
-    // DataProvider reads login data from Excel
     @DataProvider(name = "loginData")
     public Object[][] getLoginData() {
 
@@ -28,7 +25,6 @@ public class LoginTest extends BaseTest {
         );
     }
 
-    // Execute login test for every Excel data row
     @Test(dataProvider = "loginData")
     public void verifyLogin(
             String username,
@@ -37,13 +33,11 @@ public class LoginTest extends BaseTest {
             String expectedMessage) {
 
         test.info("Starting login test");
-
         test.info("Username: " + username);
         test.info("Expected Result: " + expectedResult);
 
         LoginPage loginPage = new LoginPage(driver);
 
-        // Perform login
         test.info("Entering username and password");
 
         loginPage.login(username, password);
@@ -54,7 +48,6 @@ public class LoginTest extends BaseTest {
 
         test.info("Actual URL: " + actualURL);
 
-        // Verify successful login
         if (expectedResult.equalsIgnoreCase("SUCCESS")) {
 
             Assert.assertTrue(
@@ -68,19 +61,15 @@ public class LoginTest extends BaseTest {
                     "Login successful for: " + username
             );
 
-        }
-
-        // Verify unsuccessful login
-        else if (expectedResult.equalsIgnoreCase("FAILURE")) {
+        } else if (expectedResult.equalsIgnoreCase("FAILURE")) {
 
             Assert.assertTrue(
-        actualURL.contains("wrong-url"),
-        "Intentional failure to test screenshot capture."
-);
+                    actualURL.contains("practice-test-login"),
+                    "Invalid login did not remain on the login page."
+            );
 
             test.info("Verifying error message");
 
-            // Verify exact error message when provided
             if (expectedMessage != null
                     && !expectedMessage.trim().isEmpty()
                     && !expectedMessage.startsWith("Verify the actual")) {
