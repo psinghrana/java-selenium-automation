@@ -14,25 +14,20 @@ import org.apache.poi.ss.usermodel.WorkbookFactory;
 
 public class ExcelUtils {
 
-    // Existing method: Reads data from columns A to D
     public static Object[][] readExcelData(
-            String filePath, String sheetName) {
+            String filePath,
+            String sheetName) {
 
         try (FileInputStream file = new FileInputStream(filePath);
              Workbook workbook = WorkbookFactory.create(file)) {
 
             Sheet sheet = workbook.getSheet(sheetName);
 
-           if (sheet == null) {
-
-    System.out.println("Available Excel sheet names:");
-
-    for (int i = 0; i < workbook.getNumberOfSheets(); i++) {
-        System.out.println(workbook.getSheetName(i));
-    }
-
-    throw new RuntimeException("Sheet not found: " + sheetName);
-}
+            if (sheet == null) {
+                throw new RuntimeException(
+                        "Sheet not found: " + sheetName
+                );
+            }
 
             int lastRow = sheet.getLastRowNum();
 
@@ -46,14 +41,13 @@ public class ExcelUtils {
 
                 if (row == null) {
                     throw new RuntimeException(
-                        "Empty row found at Excel row: " + (i + 1)
+                            "Empty row found: " + (i + 1)
                     );
                 }
 
                 for (int j = 0; j < 4; j++) {
-
                     data[i - 1][j] =
-                        formatter.formatCellValue(row.getCell(j));
+                            formatter.formatCellValue(row.getCell(j));
                 }
             }
 
@@ -61,17 +55,32 @@ public class ExcelUtils {
 
         } catch (IOException e) {
             throw new RuntimeException(
-                "Unable to read Excel file", e
+                    "Unable to read Excel file", e
             );
         }
     }
 
-
-    // New method: Reads login automation data from columns K to N
+    // Backward-compatible method
     public static Object[][] readLoginTestData(
-            String filePath, String sheetName) {
+            String filePath,
+            String sheetName) {
+
+        return readLoginTestData(
+                filePath,
+                sheetName,
+                "ALL"
+        );
+    }
+
+    // Filter scenarios according to selected Jenkins suite
+    public static Object[][] readLoginTestData(
+            String filePath,
+            String sheetName,
+            String testSuite) {
 
         List<Object[]> testData = new ArrayList<>();
+
+        String selectedSuite = testSuite.trim().toUpperCase();
 
         try (FileInputStream file = new FileInputStream(filePath);
              Workbook workbook = WorkbookFactory.create(file)) {
@@ -79,15 +88,10 @@ public class ExcelUtils {
             Sheet sheet = workbook.getSheet(sheetName);
 
             if (sheet == null) {
-
-    System.out.println("Available Excel sheet names:");
-
-    for (int i = 0; i < workbook.getNumberOfSheets(); i++) {
-        System.out.println(workbook.getSheetName(i));
-    }
-
-    throw new RuntimeException("Sheet not found: " + sheetName);
-}
+                throw new RuntimeException(
+                        "Sheet not found: " + sheetName
+                );
+            }
 
             DataFormatter formatter = new DataFormatter();
 
@@ -99,42 +103,76 @@ public class ExcelUtils {
                     continue;
                 }
 
-                // Read Test Case ID from column A
                 String testCaseId =
-                    formatter.formatCellValue(row.getCell(0));
+                        formatter.formatCellValue(row.getCell(0));
 
-                // Process only login test cases
                 if (!testCaseId.startsWith("LOGIN-")) {
                     continue;
                 }
 
-                // Read ExpectedResult from column M
                 String expectedResult =
-                    formatter.formatCellValue(row.getCell(12));
+                        formatter.formatCellValue(row.getCell(12))
+                                .trim()
+                                .toUpperCase();
 
-                // Include only SUCCESS and FAILURE scenarios
-                if (!expectedResult.equalsIgnoreCase("SUCCESS")
-                        && !expectedResult.equalsIgnoreCase("FAILURE")) {
+                if (!expectedResult.equals("SUCCESS")
+                        && !expectedResult.equals("FAILURE")) {
                     continue;
                 }
 
-                // Read columns K, L, M and N
+                boolean includeScenario;
+
+                switch (selectedSuite) {
+
+                    case "POSITIVE":
+                        includeScenario =
+                                expectedResult.equals("SUCCESS");
+                        break;
+
+                    case "NEGATIVE":
+                        includeScenario =
+                                expectedResult.equals("FAILURE");
+                        break;
+
+                    case "ALL":
+                    case "REGRESSION":
+                        includeScenario = true;
+                        break;
+
+                    default:
+                        throw new IllegalArgumentException(
+                                "Invalid TEST_SUITE: " + selectedSuite
+                        );
+                }
+
+                if (!includeScenario) {
+                    continue;
+                }
+
                 Object[] data = new Object[4];
 
                 for (int j = 0; j < 4; j++) {
+
                     data[j] = formatter.formatCellValue(
-                        row.getCell(10 + j)
+                            row.getCell(10 + j)
                     );
                 }
 
                 testData.add(data);
             }
 
+            if (testData.isEmpty()) {
+                throw new RuntimeException(
+                        "No login scenarios found for suite: "
+                        + selectedSuite
+                );
+            }
+
             return testData.toArray(new Object[0][]);
 
         } catch (IOException e) {
             throw new RuntimeException(
-                "Unable to read Excel file", e
+                    "Unable to read Excel file", e
             );
         }
     }

@@ -6,6 +6,7 @@ import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import com.automation.base.BaseTest;
+import com.automation.base.Browser;
 import com.automation.pages.LoginPage;
 import com.automation.utils.ExcelUtils;
 
@@ -16,15 +17,23 @@ public class LoginTest extends BaseTest {
 
     private static final String SHEET_NAME = "Sheet1";
 
-    @DataProvider(name = "loginData")
+    @DataProvider(name = "loginData", parallel = true)
     public Object[][] getLoginData() {
+
+        String suite = System.getenv("TEST_SUITE");
+
+        if (suite == null || suite.isBlank()) {
+            suite = System.getProperty("testSuite", "ALL");
+        }
 
         return ExcelUtils.readLoginTestData(
                 FILE_PATH,
-                SHEET_NAME
+                SHEET_NAME,
+                suite
         );
     }
 
+    @Browser({"CHROME", "EDGE"})
     @Test(dataProvider = "loginData")
     public void verifyLogin(
             String username,
@@ -32,21 +41,19 @@ public class LoginTest extends BaseTest {
             String expectedResult,
             String expectedMessage) {
 
-        test.info("Starting login test");
-        test.info("Username: " + username);
-        test.info("Expected Result: " + expectedResult);
+        getTest().info("Starting login test");
+        getTest().info("Username: " + username);
+        getTest().info("Expected Result: " + expectedResult);
 
-        LoginPage loginPage = new LoginPage(driver);
+        LoginPage loginPage = new LoginPage(getDriver());
 
-        test.info("Entering username and password");
+        getTest().info("Entering username and password");
 
         loginPage.login(username, password);
 
-        test.info("Login action completed");
+        String actualURL = getDriver().getCurrentUrl();
 
-        String actualURL = driver.getCurrentUrl();
-
-        test.info("Actual URL: " + actualURL);
+        getTest().info("Actual URL: " + actualURL);
 
         if (expectedResult.equalsIgnoreCase("SUCCESS")) {
 
@@ -55,9 +62,7 @@ public class LoginTest extends BaseTest {
                     "Login failed! Success page was not displayed."
             );
 
-            test.pass("Login successful for: " + username);
-
-            System.out.println(
+            getTest().pass(
                     "Login successful for: " + username
             );
 
@@ -67,8 +72,6 @@ public class LoginTest extends BaseTest {
                     actualURL.contains("practice-test-login"),
                     "Invalid login did not remain on the login page."
             );
-
-            test.info("Verifying error message");
 
             if (expectedMessage != null
                     && !expectedMessage.trim().isEmpty()
@@ -84,9 +87,7 @@ public class LoginTest extends BaseTest {
                 );
             }
 
-            test.pass("Invalid login handled for: " + username);
-
-            System.out.println(
+            getTest().pass(
                     "Invalid login handled for: " + username
             );
 

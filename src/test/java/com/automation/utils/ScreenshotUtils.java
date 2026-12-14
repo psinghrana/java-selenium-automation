@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.UUID;
 
 import org.openqa.selenium.OutputType;
 import org.openqa.selenium.TakesScreenshot;
@@ -19,37 +20,41 @@ public class ScreenshotUtils {
             WebDriver driver,
             String testName) {
 
-        // Create timestamp
         String timestamp = new SimpleDateFormat(
                 "yyyyMMdd_HHmmss"
         ).format(new Date());
 
-        // Screenshot folder
         String folderPath = "screenshots";
 
         try {
 
-            // Create folder if it does not exist
             Path folder = Paths.get(folderPath);
 
-            if (!Files.exists(folder)) {
-                Files.createDirectories(folder);
-            }
+            Files.createDirectories(folder);
 
-            // Screenshot file name
-            String fileName = testName + "_" + timestamp + ".png";
+            String safeTestName = testName.replaceAll(
+                    "[^a-zA-Z0-9_-]",
+                    "_"
+            );
+
+            String fileName =
+                    safeTestName
+                    + "_"
+                    + timestamp
+                    + "_"
+                    + UUID.randomUUID()
+                    + ".png";
 
             Path destination = folder.resolve(fileName);
 
-            // Capture screenshot
             File source = ((TakesScreenshot) driver)
                     .getScreenshotAs(OutputType.FILE);
 
-            // Save screenshot
             Files.copy(source.toPath(), destination);
 
             System.out.println(
-                    "Screenshot saved: " + destination.toAbsolutePath()
+                    "Screenshot saved: "
+                    + destination.toAbsolutePath()
             );
 
             return destination.toAbsolutePath().toString();
@@ -57,7 +62,8 @@ public class ScreenshotUtils {
         } catch (IOException e) {
 
             System.out.println(
-                    "Failed to save screenshot: " + e.getMessage()
+                    "Failed to save screenshot: "
+                    + e.getMessage()
             );
 
             return null;
