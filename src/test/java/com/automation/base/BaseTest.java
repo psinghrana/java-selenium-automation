@@ -5,10 +5,10 @@ import java.lang.reflect.Method;
 import java.time.Duration;
 
 import org.openqa.selenium.WebDriver;
-import org.openqa.selenium.chrome.ChromeDriver;
-import org.openqa.selenium.chrome.ChromeOptions;
-import org.openqa.selenium.edge.EdgeDriver;
-import org.openqa.selenium.edge.EdgeOptions;
+import org.openqa.selenium.ChromeDriver;
+import org.openqa.selenium.ChromeOptions;
+import org.openqa.selenium.EdgeDriver;
+import org.openqa.selenium.EdgeOptions;
 import org.openqa.selenium.PageLoadStrategy;
 import org.openqa.selenium.TimeoutException;
 
@@ -120,6 +120,13 @@ public class BaseTest {
             options.setPageLoadStrategy(
                     PageLoadStrategy.EAGER
             );
+
+            // Jenkins headless execution configuration
+            options.addArguments("--headless=new");
+            options.addArguments("--disable-gpu");
+            options.addArguments("--no-sandbox");
+            options.addArguments("--disable-dev-shm-usage");
+            options.addArguments("--window-size=1920,1080");
 
             webDriver = new EdgeDriver(options);
 
