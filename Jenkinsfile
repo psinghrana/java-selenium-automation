@@ -2,6 +2,20 @@
 pipeline {
     agent any
 
+    parameters {
+        choice(
+            name: 'TEST_SUITE',
+            choices: ['ALL', 'POSITIVE', 'NEGATIVE', 'REGRESSION'],
+            description: 'Select the test suite to execute'
+        )
+
+        choice(
+            name: 'BROWSER',
+            choices: ['CHROME', 'EDGE'],
+            description: 'Select the browser for test execution'
+        )
+    }
+
     stages {
 
         stage('Checkout') {
