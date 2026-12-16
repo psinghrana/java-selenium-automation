@@ -17,25 +17,23 @@ public class LoginTest extends BaseTest {
 
     private static final String SHEET_NAME = "Sheet1";
 
-   
-@DataProvider(name = "loginData")
-public Object[][] getLoginData() {
+    @DataProvider(name = "loginData")
+    public Object[][] getLoginData() {
 
-    String suite = System.getenv("TEST_SUITE");
+        String suite = System.getenv("TEST_SUITE");
 
-    if (suite == null || suite.isBlank()) {
-        suite = System.getProperty("testSuite", "ALL");
+        if (suite == null || suite.isBlank()) {
+            suite = System.getProperty("testSuite", "ALL");
+        }
+
+        return ExcelUtils.readLoginTestData(
+                FILE_PATH,
+                SHEET_NAME,
+                suite
+        );
     }
 
-    return ExcelUtils.readLoginTestData(
-            FILE_PATH,
-            SHEET_NAME,
-            suite
-    );
-}
-
-
-    @Browser({"CHROME", "EDGE"})
+    @Browser({"CHROME"})
     @Test(dataProvider = "loginData")
     public void verifyLogin(
             String username,

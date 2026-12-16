@@ -7,13 +7,10 @@ import java.time.Duration;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
-import org.openqa.selenium.edge.EdgeDriver;
-import org.openqa.selenium.edge.EdgeOptions;
 import org.openqa.selenium.PageLoadStrategy;
 import org.openqa.selenium.TimeoutException;
 
 import org.testng.ITestResult;
-import org.testng.SkipException;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.AfterSuite;
@@ -74,7 +71,13 @@ public class BaseTest {
         getTest().info("Browser: " + browser);
         getTest().info("Test: " + method.getName());
 
-        // Browser-specific test selection
+        if (!browser.equals("CHROME")) {
+            throw new IllegalArgumentException(
+                    "Unsupported browser: " + browser
+                    + ". Only CHROME is supported."
+            );
+        }
+
         Browser browserAnnotation =
                 method.getAnnotation(Browser.class);
 
@@ -92,8 +95,7 @@ public class BaseTest {
             }
 
             if (!supported) {
-
-                throw new SkipException(
+                throw new org.testng.SkipException(
                         method.getName()
                         + " is not configured for "
                         + browser
@@ -101,42 +103,13 @@ public class BaseTest {
             }
         }
 
-        WebDriver webDriver;
+        ChromeOptions options = new ChromeOptions();
 
-        if (browser.equals("CHROME")) {
+        options.setPageLoadStrategy(
+                PageLoadStrategy.EAGER
+        );
 
-            ChromeOptions options = new ChromeOptions();
-
-            options.setPageLoadStrategy(
-                    PageLoadStrategy.EAGER
-            );
-
-            webDriver = new ChromeDriver(options);
-
-        } else if (browser.equals("EDGE")) {
-
-            EdgeOptions options = new EdgeOptions();
-
-            options.setPageLoadStrategy(
-                    PageLoadStrategy.EAGER
-            );
-
-            // Jenkins headless execution configuration
-            options.addArguments("--headless=new");
-            options.addArguments("--disable-gpu");
-            options.addArguments("--no-sandbox");
-            options.addArguments("--disable-dev-shm-usage");
-            options.addArguments("--window-size=1920,1080");
-
-            webDriver = new EdgeDriver(options);
-
-        } else {
-
-            throw new IllegalArgumentException(
-                    "Unsupported browser: " + browser
-                    + ". Select CHROME or EDGE."
-            );
-        }
+        WebDriver webDriver = new ChromeDriver(options);
 
         driver.set(webDriver);
 

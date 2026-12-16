@@ -10,12 +10,6 @@ pipeline {
             choices: ['ALL', 'POSITIVE', 'NEGATIVE', 'REGRESSION'],
             description: 'Select the test suite'
         )
-
-        choice(
-            name: 'BROWSER',
-            choices: ['BOTH', 'CHROME', 'EDGE'],
-            description: 'Select browser execution'
-        )
     }
 
     options {
@@ -38,100 +32,55 @@ pipeline {
 
                 script {
 
-                    def runBrowser = { String browser, boolean isolated ->
+                    int exitCode = 0
 
-                        def executeTests = {
+                    try {
 
-                            checkout scm
+                        withEnv([
+                            "BROWSER=chrome",
+                            "TEST_SUITE=${params.TEST_SUITE}"
+                        ]) {
 
-                            int exitCode = 0
-
-                            try {
-
-                                withEnv([
-                                    "BROWSER=${browser}",
-                                    "TEST_SUITE=${params.TEST_SUITE}"
-                                ]) {
-
-                                    exitCode = bat(
-                                        returnStatus: true,
-                                        script: 'mvn -B clean test'
-                                    )
-                                }
-
-                            } finally {
-
-                                echo "Publishing ${browser} test results..."
-
-                                junit(
-                                    allowEmptyResults: true,
-                                    testResults: 'target/surefire-reports/*.xml'
-                                )
-
-                                publishHTML(target: [
-
-                                    allowMissing: true,
-                                    alwaysLinkToLastBuild: true,
-                                    keepAll: true,
-
-                                    reportDir: 'test-output',
-
-                                    reportFiles:
-                                        "ExtentReport-${browser.toLowerCase()}-${params.TEST_SUITE.toLowerCase()}.html",
-
-                                    reportName:
-                                        "Extent Report - ${browser.toUpperCase()}"
-
-                                ])
-
-                                archiveArtifacts(
-                                    artifacts: 'test-output/**/*.html,screenshots/**/*.png,target/surefire-reports/*.xml',
-                                    allowEmptyArchive: true
-                                )
-                            }
-
-                            if (exitCode != 0) {
-
-                                error(
-                                    "${browser} execution failed. Check test reports."
-                                )
-                            }
+                            exitCode = bat(
+                                returnStatus: true,
+                                script: 'mvn -B clean test'
+                            )
                         }
 
-                        if (isolated) {
+                    } finally {
 
-                            ws("${env.WORKSPACE}@${browser}") {
-                                executeTests()
-                            }
+                        echo 'Publishing Chrome test results...'
 
-                        } else {
-
-                            executeTests()
-                        }
-                    }
-
-                    if (params.BROWSER == 'BOTH') {
-
-                        echo 'Starting parallel Chrome and Edge execution'
-
-                        parallel(
-
-                            CHROME: {
-                                runBrowser('chrome', true)
-                            },
-
-                            EDGE: {
-                                runBrowser('edge', true)
-                            },
-
-                            failFast: false
+                        junit(
+                            allowEmptyResults: true,
+                            testResults: 'target/surefire-reports/*.xml'
                         )
 
-                    } else {
+                        publishHTML(target: [
 
-                        runBrowser(
-                            params.BROWSER.toLowerCase(),
-                            false
+                            allowMissing: true,
+                            alwaysLinkToLastBuild: true,
+                            keepAll: true,
+
+                            reportDir: 'test-output',
+
+                            reportFiles:
+                                "ExtentReport-chrome-${params.TEST_SUITE.toLowerCase()}.html",
+
+                            reportName: 'Extent Report - CHROME'
+
+                        ])
+
+                        archiveArtifacts(
+                            artifacts: 'test-output/**/*.html,screenshots/**/*.png,target/surefire-reports/*.xml',
+                            allowEmptyArchive: true
+                        )
+                    }
+
+                    if (exitCode != 0) {
+
+                        error(
+                            'Chrome execution failed. Check test reports.'
                         )
                     }
                 }
@@ -142,7 +91,7 @@ pipeline {
     post {
 
         success {
-            echo 'Selenium Automation Pipeline completed successfully.'
+            echo 'Chrome Selenium Automation Pipeline completed successfully.'
         }
 
         failure {
